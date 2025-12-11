@@ -1,50 +1,67 @@
 import { useState } from "react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
+import { type LoginResponse, type LoginFormData } from "../Interfaces/LoginFormData";
+import { apiFetch } from "../Services/apiFetch";
+
 
 const SignIn = () => {
-  const [form, setForm] = useState({
-    phoneNumber: "",
+  const [form, setForm] = useState<LoginFormData>({
+    username: "",
     password: "",
   });
-  const { phoneNumber, password } = form;
-  const [showPassword, setShowPassword] = useState(false);
-  const [phoneError, setPhoneError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
+
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const { username, password } = form;
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [usernameError, setUsernameError] = useState<string>("");
+  const [passwordError, setPasswordError] = useState<string>("");
+  const [success, setSuccess] = useState<boolean>(false);
+
+  const validateField = (value: string, name: string) => {
+  if (!value) return `${name} is required.`;
+  if (name === "Password" && value.length < 6)
+    return "Password must be at least 6 characters long.";
+  return "";
+};
 
   const signInHandler = async () => {
-    setPhoneError("");
+    setUsernameError("");
     setPasswordError("");
+    setSuccess(false);
+    const usernameError = validateField(username, "Username");
+    const passwordError = validateField(password, "Password");
+    setUsernameError(usernameError);
+    setPasswordError(passwordError);
 
-    if (!phoneNumber) {
-      setPhoneError("Phone number is required.");
-    } else if (!/^\+?[1-9]\d{1,14}$/.test(phoneNumber)) {
-      setPhoneError("Please enter a valid phone number.");
+    if (usernameError || passwordError){
+      return;
     }
 
-    if (!password) {
-      setPasswordError("Password is required.");
-    } else if (password.length < 6) {
-      setPasswordError("Password must be at least 6 characters long.");
-    }
+    setLoading(true);
 
-    const response = await fetch("https://api.example.com/signin", {
+    const response = await apiFetch<LoginResponse>(
+      "https://dummyjson.com/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        phoneNumber,
+        username,
         password,
       }),
     });
 
-    if (!response.ok) {
-      console.log("Sign-in failed:", response.statusText);
+    setLoading(false);
+
+    if (!response.success) {
+      console.log("Sign-in Failed:", response.error);
       return;
     }
 
-    const data = await response.json();
-    console.log("Sign-in response:", data);
+    const data = response.data!;
+    console.log("Sign-in Success:", data);
+    setSuccess(true);
   };
 
   return (
@@ -75,16 +92,16 @@ const SignIn = () => {
             <span>Phone Number</span>
           </label>
           <input
-            type="tel"
-            inputMode="tel"
-            value={phoneNumber}
-            onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+            type="text"
+            inputMode="text"
+            value={ username}
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
             className="h-[44px] sm:h-[42px] w-full border border-gray-300 rounded-md px-3 text-[1rem] outline-none focus:ring-2 focus:ring-gray-300"
-            placeholder="Enter phone number"
+            placeholder="Enter username"
           />
         </div>
-        {phoneError && (
-          <p className="text-red-700 text-sm mt-1">{phoneError}</p>
+        {usernameError && (
+          <p className="text-red-700 text-sm mt-1">{usernameError}</p>
         )}
         <div className="flex flex-col mb-4">
           <label className="mb-1 text-gray-600 font-medium text-[0.9rem] sm:text-[0.95rem] flex items-center justify-between">
@@ -133,11 +150,17 @@ const SignIn = () => {
         <div className="flex justify-center mt-5">
           <button
             onClick={signInHandler}
+            disabled={loading}
             className="w-full sm:w-4/5 h-11 bg-blue-700 hover:bg-blue-600 text-white rounded-md text-[1rem] transition"
           >
-            <span>Sign in</span>
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </div>
+        {success && (
+          <p className="text-green-700 text-center mt-3 text-sm">
+            Login Successful
+          </p>
+        )}
 
         {/* Sign in */}
         <div className="text-center mt-5 text-gray-600 text-[0.95rem]">
